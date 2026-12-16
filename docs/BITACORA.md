@@ -437,6 +437,49 @@ Tipo: funcionalidad. Fecha: 2026-10-24.
 
 ---
 
+## 9. CleanYourTV como Home de respaldo bajo Free My TV
+
+Tipo: corrección (fork de Free My TV) + registro de verificación. Fecha: 2026-12-15.
+
+### Problema
+Con Free My TV como Home, CleanYourTV queda desactivado. Al cambiar de modo, Free My TV guarda como `originalHome` el Home que había, CleanYourTV, y lo desactiva. Su revisión de arranque (`HomeMode.verifyNow`, 45 s después de arrancar) vuelve a desactivarlo si alguien lo reactiva. En el Caixun, Google TV Home (`launcherx`) y `setupwraith` también están desactivados. Si `io.freemytv` falla al arrancar, el TV se queda sin ningún Home.
+
+### Decisión / Receta
+- **Fork de Free My TV** (`%USERPROFILE%\DEV\free-my-tv`, sin commit):
+  - `app/src/io/freemytv/HomeMode.java`: `com.gathin.tvhome` entra en `PROTECTED`, el conjunto que `mayTurnOff()` nunca desactiva. Es el mismo patrón que ya usa con otros Home de respaldo (TCL, KitKing).
+  - Free My TV sigue siendo el Home por defecto (`set-home-activity`). El botón «Original» sigue devolviendo el Home a CleanYourTV.
+- **`build.sh --debug`** (nuevo, en el fork): genera `FreeMyTV-debug.apk`, depurable (`run-as` funciona) y firmado con la clave debug del SDK (`~/.android/debug.keystore`), sin contraseña. Es para el emulador y las pruebas. No puede actualizar una instalación release, porque la clave es otra.
+
+### Verificación en el emulador (`sdk_google_atv_x86`, Android TV 14, SDK 34)
+- **Antes del arreglo:** el emulador estaba en el mismo estado que el Caixun (modo Free My TV, con CleanYourTV como original y desactivado). Se reactivó CleanYourTV y se reinició. 90 s después volvía a estar desactivado.
+- **Instalación de la versión debug:**
+  - La copia del emulador estaba firmada con otra clave debug que ya no existe (`CN=debug`). Hubo que desinstalarla una vez, y se perdieron sus ajustes de prueba.
+  - Free My TV pidió de nuevo «¿Permitir depuración por USB?», y el propietario lo aceptó en el emulador.
+- **Después del arreglo:**
+  - CleanYourTV como Home, luego Free My TV → Pantalla de inicio → Free My TV.
+  - `home-state.json` guarda `"originalHome":"com.gathin.tvhome/.MainActivity"`, y CleanYourTV **sigue activo**.
+  - Tras reiniciar y esperar 90 s, el Home sigue siendo `io.freemytv` y `com.gathin.tvhome` sigue activo.
+  - «Original» devuelve el Home a `com.gathin.tvhome`. Al volver a «Free My TV», CleanYourTV sigue activo.
+
+### Verificación en el Caixun (mismo día)
+- **Free My TV:** el propietario lo actualizó él mismo, con la versión release firmada con `freemytv.keystore`. El APK instalado contiene `com.gathin.tvhome`.
+- **CleanYourTV:** con `adb install -r` pasó de 2.3 (versionCode 4) a 3.7 (versionCode 16), sin desinstalar, porque las dos versiones usan la misma clave. Después, `pm enable com.gathin.tvhome`.
+- **Tras reiniciar:**
+  - El TV volvió por depuración inalámbrica.
+  - Home `io.freemytv`, con `io.freemytv/.HomeActivity` en pantalla.
+  - A los 75 s, `com.gathin.tvhome` seguía activo.
+- **ADB abierto, por decisión del propietario:**
+  - El puerto 5555 seguía abierto después del reinicio (`tools/adb-closed.py`: responde con AUTH). Eso contradice la entrada 7, que dice que se cierra en cada reinicio.
+  - La depuración inalámbrica sigue activa (`adb_wifi_enabled=1`).
+  - El propietario decidió dejar las dos abiertas, para que funcionen el botón «Original», el watchdog y la revisión de arranque de Free My TV.
+  - Riesgo aceptado: el 5555 va en texto plano en la red de casa.
+
+### No verificado / pendiente
+- **Tests del fork:** no se ejecutaron, porque ninguno trata `PROTECTED`. La compilación (javac/d8) sí pasó, en release y en debug.
+- **Sin commit,** ni en el fork ni aquí.
+
+---
+
 ## Historial de Versiones
 
 | Fecha | Versión | Cambios |
