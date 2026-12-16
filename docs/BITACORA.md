@@ -476,7 +476,15 @@ Con Free My TV como Home, CleanYourTV queda desactivado. Al cambiar de modo, Fre
 
 ### No verificado / pendiente
 - **Tests del fork:** no se ejecutaron, porque ninguno trata `PROTECTED`. La compilación (javac/d8) sí pasó, en release y en debug.
-- **Sin commit,** ni en el fork ni aquí.
+- **Commits:** fork de Free My TV en `e450aea` y `fca2802`; aquí, el merge de upstream en `0ac89674` y esta entrada en `3fc10652`. La release del fork es `v3.7-tv-settings`.
+- **Pendiente para la próxima sesión: un keystore propio para CleanYourTV.**
+  - Hoy el APK de release se firma con la clave debug del SDK (`launcher/app/build.gradle:29`, `signingConfig signingConfigs.debug`, igual que upstream), sin contraseña. Así se firman también las releases `v2.3-tv-settings` y `v3.7-tv-settings` del fork.
+  - Efecto: el APK publicado solo actualiza instalaciones compiladas en este PC. Desde otra máquina hay que desinstalar antes.
+  - Decisión del propietario (2026-12-15): seguir con la clave debug por ahora.
+  - Plan:
+    1. Crear un keystore para CleanYourTV, fuera del repo y con la contraseña en variables de entorno, como en Free My TV.
+    2. Usarlo solo para las releases del fork, sin cambiar `build.gradle` para upstream.
+    3. Desinstalar una vez CleanYourTV en el Caixun antes de instalar la primera versión con la firma nueva. Hacerlo con Free My TV como Home, para no dejar el TV sin Home.
 
 ---
 
