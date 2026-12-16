@@ -7,11 +7,16 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.gathin.tvhome'
+        // Opt-in identity for firmware with a package-name HOME allowlist.
+        // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
+        // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
+        applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.gathin.tvhome')
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName '2.3'
+        versionCode 16
+        versionName '3.7'
+        // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
+        manifestPlaceholders = [bootListing: providers.gradleProperty('bootListing').getOrElse('false')]
     }
 
     buildTypes {
@@ -25,6 +30,14 @@ android {
         }
     }
 
+    packagingOptions {
+        resources {
+            // Kotlin metadata pulled in by AndroidX's dependencies. This launcher is plain Java and never reads it;
+            // leaving it out saves about 14 KB of every install.
+            excludes += ['kotlin/**', 'META-INF/*.version', 'META-INF/*.kotlin_module', 'DebugProbesKt.bin']
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -33,9 +46,10 @@ android {
 
 // Themes Launcher settings can apply on the TV: copies of folders in the repo's themes/, packed as assets/themes.
 def builtInThemesDir = "$buildDir/generated/builtInThemes"
-tasks.register('copyBuiltInThemes', Copy) {
+tasks.register('copyBuiltInThemes', Sync) {
     from(file('../../themes')) {
-        include 'aurora/**', 'six-columns/**'
+        // Only what BuiltInThemes reads: the folders also hold README screenshots.
+        include 'aurora/config.json', 'aurora/wallpaper.jpg', 'six-columns/config.json', 'six-columns/wallpaper.jpg'
     }
     into "$builtInThemesDir/themes"
 }

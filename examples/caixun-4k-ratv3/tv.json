@@ -1,0 +1,6 @@
+{
+  "tv": "Caixun Sgamer (Expressluck, cottongreen, Caixun_4K_RATV3, Realtek RTD2885N / RTD6748), Latin America",
+  "os": "Google TV 14",
+  "brand": "Caixun",
+  "notes": "Anoki ACR, retail demo, partner setup, Google feedback, HbbTV; ~1.7 GB, 32-bit userland; setupwraith must go with launcherx (Home falls to its RecoveryActivity), check first which saved Wi-Fi network it owns; Input key is KEYCODE_TV_INPUT and only works through launcherx's GlobalButtonLaunch_Receiver, so InputKeyService does not help and breaks key repeat (leave it off); karaoke kept by choice"
+}

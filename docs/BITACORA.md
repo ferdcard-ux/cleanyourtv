@@ -15,7 +15,7 @@ Dispositivo de todas las entradas:
 | Sistema | Google TV, Android 14 (SDK 34), firmware `UKRC.260302.020` (`Smarttech_4K_RATV3-user`) |
 | SoC / plataforma | Realtek RTD2885N / `rtd6748` |
 | RAM | ~1,7 GB (`MemTotal 1739624 kB`) |
-| Red | Wi-Fi `KIRA9142-5GHz`, IP `192.168.1.13` |
+| Red | Wi-Fi `<red de casa, 5 GHz>`, IP `192.168.1.50` |
 
 ---
 
@@ -172,7 +172,7 @@ Tipo: registro de verificación con un intento fallido. Fecha: 2026-10-24, de 06
 El propietario aprobó aplicar la lista (con el karaoke conservado) y cambiar el Home de Google por el launcher del repo con sus cambios nuevos. Antes de empezar desconectó del ADB un teléfono Xiaomi (`23028RA60L`, `tapas`) para que solo quedara el TV.
 
 ### Pasos y resultados
-1. **Respaldo** por la conexión TLS, antes de tocar nada, en `C:\Users\migue\.cleanyourtv\backup-caixun-cottongreen-20261024\`:
+1. **Respaldo** por la conexión TLS, antes de tocar nada, en `%USERPROFILE%\.cleanyourtv\backup-caixun-cottongreen-20261024\`:
    - `packages-all.txt` (`pm list packages -f -U`), `packages-disabled.txt` y `packages-thirdparty.txt`.
    - `settings-{secure,global,system}.txt`.
    - `home.txt` y `getprop.txt`.
@@ -180,7 +180,7 @@ El propietario aprobó aplicar la lista (con el karaoke conservado) y cambiar el
 2. **Puerto 5555:** `adb tcpip 5555`, porque `tools/tv.py` solo habla por 5555.
 3. **`tools\venv` reparado:** no tenía pip. Se corrigió con `ensurepip` y `pip install -r tools\requirements.txt`. Después, `tv.py --probe` respondió con el modelo y la versión.
 4. **`tools\disable.ps1`:**
-   - Escribió el registro de recuperación `C:\Users\migue\.cleanyourtv\recovery-192.168.1.13-a9ca7743.json` (06:48:41), que guarda el estado previo de los paquetes, el Home y las escalas de animación del TV (`0.0 / 0.0 / 0.5`, ya puestas así antes de este trabajo).
+   - Escribió el registro de recuperación `%USERPROFILE%\.cleanyourtv\recovery-192.168.1.50-a9ca7743.json` (06:48:41), que guarda el estado previo de los paquetes, el Home y las escalas de animación del TV (`0.0 / 0.0 / 0.5`, ya puestas así antes de este trabajo).
    - Desactivó 5 paquetes. `setupwraith` todavía estaba comentado en la lista.
 5. **`launcher\build-and-install.ps1 -InputKeyService`, primer intento: FALLÓ.**
    - Lo que funcionó: el APK subió con el md5 correcto, `pm install` dio Success y `am start -W` devolvió `Status: ok` (arranque en frío, 3352 ms). Después se desactivó `launcherx` y `set-home-activity` dio Success.
@@ -189,8 +189,8 @@ El propietario aprobó aplicar la lista (con el karaoke conservado) y cambiar el
 6. **Diagnóstico de las redes Wi-Fi:**
    - Riesgo conocido: Android borra las redes guardadas que pertenecen a `setupwraith` cuando este se desactiva.
    - Se pasó `dumpsys wifi` al PC y se relacionó cada `ID: N SSID:` con la línea `cname=` que le sigue.
-   - Resultado: `setupwraith` solo poseía la red antigua `"Hanny "`. La red en uso, `KIRA9142-5GHz` (Net ID 7, `mostRecentlyConnected=true`), pertenece a `android.uid.system:1000`.
-   - El propietario aprobó desactivar `setupwraith` sabiendo que se borraría `"Hanny "`.
+   - Resultado: `setupwraith` solo poseía la red antigua `<red antigua>`. La red en uso, `<red de casa, 5 GHz>` (Net ID 7, `mostRecentlyConnected=true`), pertenece a `android.uid.system:1000`.
+   - El propietario aprobó desactivar `setupwraith` sabiendo que se borraría `<red antigua>`.
 7. **Segunda pasada de `disable.ps1`:**
    - Se activó `setupwraith` en la lista y se ejecutó con `FORCE_SETUPWRAITH=1`. Hacía falta porque el script no distingue entre la red en uso y una red antigua: se niega en cuanto ve `cname=...setupwraith` en cualquier red.
    - El registro de recuperación conservó el original y solo añadió `setupwraith`.
@@ -201,11 +201,11 @@ El propietario aprobó aplicar la lista (con el karaoke conservado) y cambiar el
    - `InputKeyService` quedó añadido a `enabled_accessibility_services` con `accessibility_enabled 1`.
 
 ### Verificación en hardware
-- Wi-Fi: después de desactivar `setupwraith`, `mWifiInfo` seguía mostrando `KIRA9142-5GHz` con IP 192.168.1.13.
+- Wi-Fi: después de desactivar `setupwraith`, `mWifiInfo` seguía mostrando `<red de casa, 5 GHz>` con IP 192.168.1.50.
 - Tecla Home (`input keyevent KEYCODE_HOME`): `topResumedActivity=com.gathin.tvhome/.MainActivity`.
 - Captura del Home:
   - Saludo «Buenos días» y reloj 7:05 a. m.
-  - Botones Entradas, `KIRA9142-…` y Ajustes.
+  - Botones Entradas, Wi-Fi (con el nombre de la red) y Ajustes.
   - Dock con Netflix, Prime Video, YouTube y la app de Ajustes, con el brillo rojo de Netflix.
 - `logcat -d -b crash` sin entradas.
 - `pm list packages -d`: 8 paquetes, los 6 de la lista y los 2 de fábrica.
@@ -224,13 +224,13 @@ El propietario aprobó aplicar la lista (con el karaoke conservado) y cambiar el
 ### Cambios residuales en el entorno
 | Cambio | Dónde | Cómo revertirlo |
 |---|---|---|
-| 6 paquetes desactivados (lista) | TV, usuario 0 | `tools\restore.ps1 -TvHost 192.168.1.13 examples\caixun-4k-ratv3\debloat.txt com.google.android.apps.tv.launcherx` (reproduce el registro de recuperación) |
+| 6 paquetes desactivados (lista) | TV, usuario 0 | `tools\restore.ps1 -TvHost 192.168.1.50 examples\caixun-4k-ratv3\debloat.txt -Stock com.google.android.apps.tv.launcherx` (reproduce el registro de recuperación) |
 | `launcherx` desactivado; Home = `com.gathin.tvhome` | TV | El mismo `restore.ps1`. También se puede elegir el Home en **Ajustes del lanzador → Choose default home**, después de reactivar `launcherx` |
-| Red guardada `"Hanny "` borrada | TV | **No se recupera** con `restore`: hay que volver a unirse a la red a mano si hace falta |
+| Red guardada `<red antigua>` borrada | TV | **No se recupera** con `restore`: hay que volver a unirse a la red a mano si hace falta |
 | `com.gathin.tvhome` instalado, compilado en modo speed, con `ACCESS_FINE_LOCATION` | TV | `adb uninstall com.gathin.tvhome`, después de restaurar el Home de Google |
 | `InputKeyService` en `enabled_accessibility_services` | TV, `settings secure` | Quitarlo de la lista. El valor anterior está en `settings-secure.txt` del respaldo |
-| **Puerto ADB 5555 abierto sin cifrar** | TV | **Pendiente:** reiniciar el TV lo cierra. Después, comprobar que `nc -vz 192.168.1.13 5555` falla |
-| Respaldo y registro de recuperación | `C:\Users\migue\.cleanyourtv\` | Guardar: el registro es la única copia que necesita `restore` |
+| **Puerto ADB 5555 abierto sin cifrar** | TV | **Pendiente:** reiniciar el TV lo cierra. Después, comprobar que `nc -vz 192.168.1.50 5555` falla |
+| Respaldo y registro de recuperación | `%USERPROFILE%\.cleanyourtv\` | Guardar: el registro es la única copia que necesita `restore` |
 | `pip` y dependencias en `tools\venv` | PC (en `.gitignore`) | No hace falta revertirlo |
 
 ---
@@ -256,7 +256,7 @@ tools\venv\Scripts\python.exe -m ensurepip --upgrade
 tools\venv\Scripts\python.exe -m pip install -r tools\requirements.txt
 tools\venv\Scripts\python.exe -I tools\tv.py --probe
 ```
-La variable `TV_HOST` debe valer `192.168.1.13` antes de ejecutar `tv.py`.
+La variable `TV_HOST` debe valer `192.168.1.50` antes de ejecutar `tv.py`.
 
 #### Alcance y límites
 - Medido en este TV (Android 14, `UKRC.260302.020`) y en este PC (Windows 11, Python 3.11 de `C:\CraftRoot`, que creó el venv sin pip).
@@ -272,7 +272,7 @@ Que las salidas usadas como evidencia fueran fiables.
 | Vía | Para qué sirve | Trampa medida |
 |---|---|---|
 | PowerShell `adb exec-out screencap -p > archivo.png` | Capturas de pantalla | **Corrompe el PNG**: PowerShell 5.1 reescribe la salida binaria como texto. Usar Bash (`adb exec-out screencap -p > f.png`) y comprobar con `file` que dice `PNG image data, 1920 x 1080` |
-| `build-and-install.ps1` dentro de una tubería con `Select-Object -Last N` | Instalar | Pareció colgado durante 10 minutos: el script había terminado, pero el daemon de Gradle heredó la salida y la mantenía abierta. Se arregla con `gradlew --stop`, o desde el principio con `GRADLE_OPTS=-Dorg.gradle.daemon=false` |
+| `build-and-install.ps1` dentro de una tubería que recortaba la salida a sus últimas líneas con `Select-Object` | Instalar | Pareció colgado durante 10 minutos: el script había terminado, pero el daemon de Gradle heredó la salida y la mantenía abierta. Se arregla con `gradlew --stop`, o desde el principio con `GRADLE_OPTS=-Dorg.gradle.daemon=false` |
 | `dumpsys wifi \| grep cname=` | Saber qué app posee cada red | **Una línea `cname=...setupwraith` no dice qué red es.** Hay que emparejar cada `ID: N SSID:` con la línea `cname=` que le sigue. La primera `cname=` del volcado no pertenece a ninguna red guardada, y la red en uso aparece como `* ID: 7`, con asterisco |
 | `dumpsys ... \| grep -m1` / `head` | Leer un fragmento | El TV imprime `Failed to write while dumping service ...: Broken pipe`. Es inofensivo: viene de cortar la salida |
 | `python -m unittest discover -s tests` | Tests del repo | 7 fallan en Windows **también en `main` sin cambios** (scripts `.sh` de restauración y registro de recuperación). Se comprobó en un worktree aparte de `main`. No los causa este trabajo |
@@ -366,10 +366,10 @@ El propietario quiso comparar CleanYourTV con [Free My TV](https://github.com/si
 - **Riesgo conocido:** en este TV el puerto 5555 **se cierra en cada reinicio**. Mientras esté cerrado, el botón «Original», el watchdog y la revisión de arranque de Free My TV no pueden actuar; hay que volver a ejecutar `adb tcpip 5555` desde el PC. El Home elegido se conserva tras reiniciar.
 
 ### Decisión / Receta
-1. **Respaldo:** Home, salvapantallas, paquetes desactivados y servicios de accesibilidad, en `C:\Users\migue\.cleanyourtv\backup-before-freemytv-20261024\`.
-2. **Configuración:** clon en `C:\Users\migue\DEV\free-my-tv`, con `config.properties` así: `city=Barranquilla`, `latitude=10.9685`, `longitude=-74.7813`, `tmdb_region=CO`, `show_crypto=false` y la clave TMDB del propietario. Ese archivo está en `.gitignore`.
+1. **Respaldo:** Home, salvapantallas, paquetes desactivados y servicios de accesibilidad, en `%USERPROFILE%\.cleanyourtv\backup-before-freemytv-20261024\`.
+2. **Configuración:** clon en `%USERPROFILE%\DEV\free-my-tv`, con `config.properties` así: `city`, `latitude` y `longitude` de la ciudad del propietario, `tmdb_region=CO`, `show_crypto=false` y la clave TMDB del propietario. Ese archivo está en `.gitignore`.
 3. **Compilación:** `./build.sh` (Git Bash, `JAVA_HOME` = Temurin 21, `ANDROID_HOME` = SDK local) genera `FreeMyTV.apk` (1,4 MB), firmado con `freemytv.keystore`. Hay que conservar esa clave para instalar actualizaciones.
-4. **Instalación:** `adb tcpip 5555` → `adb connect 192.168.1.13:5555` → `adb install -r FreeMyTV.apk` (`Success`, sin aviso de Play Protect). Después, `adb disconnect 192.168.1.13:5555`, para que el permiso «¿Permitir depuración USB?» quede para la clave de Free My TV.
+4. **Instalación:** `adb tcpip 5555` → `adb connect 192.168.1.50:5555` → `adb install -r FreeMyTV.apk` (`Success`, sin aviso de Play Protect). Después, `adb disconnect 192.168.1.50:5555`, para que el permiso «¿Permitir depuración USB?» quede para la clave de Free My TV.
 5. **Activación:** el propietario lo hizo en el TV: Free My TV → Pantalla de inicio → **Free My TV**, y aceptó el permiso de depuración.
 
 ### Verificación en hardware
@@ -425,7 +425,7 @@ Tipo: funcionalidad. Fecha: 2026-10-24.
 
 ### Resultado verificado
 - **`status`** en el Caixun: `Home: io.freemytv/.HomeActivity (Free My TV)`, salvapantallas `io.freemytv/io.freemytv.Screensaver`, CleanYourTV «installed, disabled», Free My TV «installed, enabled».
-- **`freemytv --src C:\Users\migue\DEV\free-my-tv`:** recompiló con la configuración existente, transfirió el APK en 28 bloques (`md5 ... MATCH`), `pm install -r` dio `Success`, y detectó `Free My TV is already the home screen; it was updated.`
+- **`freemytv --src %USERPROFILE%\DEV\free-my-tv`:** recompiló con la configuración existente, transfirió el APK en 28 bloques (`md5 ... MATCH`), `pm install -r` dio `Success`, y detectó `Free My TV is already the home screen; it was updated.`
 - **Tests:** `tests/test_examples.py` en verde, en modo estricto.
 
 ### No verificado / atajos de prueba
